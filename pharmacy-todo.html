@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lock Pharmacy - Task Management System</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #0A4D3C;
+            --primary-light: #0F6B52;
+            --accent: #E85D04;
+            --accent-light: #F48C06;
+            --bg-dark: #1A1A1A;
+            --bg-medium: #2A2A2A;
+            --bg-light: #F8F9FA;
+            --text-dark: #1A1A1A;
+            --text-light: #FFFFFF;
+            --text-muted: #6C757D;
+            --urgent: #DC2626;
+            --warning: #F59E0B;
+            --success: #10B981;
+            --info: #3B82F6;
+            --border: #E5E7EB;
+            --shadow: rgba(0, 0, 0, 0.08);
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 100%);
+            color: var(--text-dark);
+            line-height: 1.6;
+            min-height: 100vh;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(10, 77, 60, 0.02) 2px, rgba(10, 77, 60, 0.02) 4px),
+                repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(10, 77, 60, 0.02) 2px, rgba(10, 77, 60, 0.02) 4px);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: var(--text-light);
+            padding: 2rem;
+            border-radius: 16px;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px var(--shadow);
+            position: relative;
+            overflow: hidden;
+            animation: slideDown 0.6s ease-out;
+        }
+
+        header::before {
+            content: '⚕';
+            position: absolute;
+            font-size: 200px;
+            right: -30px;
+            top: -50px;
+            opacity: 0.1;
+            transform: rotate(15deg);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.5px;
+            position: relative;
+        }
+
+        .subtitle {
+            font-family: 'IBM Plex Mono', monospace;
+            opacity: 0.9;
+            font-size: 0.95rem;
+            letter-spacing: 0.5px;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+            animation: fadeIn 0.8s ease-out 0.2s both;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px var(--shadow);
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 16px var(--shadow);
+        }
+
+        .stat-card.urgent { border-left-color: var(--urgent); }
+        .stat-card.warning { border-left-color: var(--warning); }
+        .stat-card.success { border-left-color: var(--success); }
+
+        .stat-label {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 2rem;
+            animation: fadeIn 1s ease-out 0.4s both;
+        }
+
+        .sidebar {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 16px var(--shadow);
+            height: fit-content;
+            position: sticky;
+            top: 2rem;
+        }
+
+        .add-task-section {
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            color: var(--text-dark);
+        }
+
+        input[type="text"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus,
+        textarea:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(10, 77, 60, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .priority-selector {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.5rem;
+        }
+
+        .priority-btn {
+            padding: 0.6rem;
+            border: 2px solid var(--border);
+            background: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .priority-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px var(--shadow);
+        }
+
+        .priority-btn.active {
+            color: white;
+            border-color: transparent;
+        }
+
+        .priority-btn.urgent { color: var(--urgent); }
+        .priority-btn.urgent.active { background: var(--urgent); }
+        .priority-btn.high { color: var(--accent); }
+        .priority-btn.high.active { background: var(--accent); }
+        .priority-btn.medium { color: var(--warning); }
+        .priority-btn.medium.active { background: var(--warning); }
+        .priority-btn.low { color: var(--success); }
+        .priority-btn.low.active { background: var(--success); }
+
+        .btn {
+            padding: 0.875rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.95rem;
+            font-family: 'DM Sans', sans-serif;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            width: 100%;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(10, 77, 60, 0.3);
+        }
+
+        .filters {
+            margin-top: 1.5rem;
+        }
+
+        .filter-group {
+            margin-bottom: 1rem;
+        }
+
+        .filter-label {
+            font-weight: 600;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .filter-options {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .filter-option:hover {
+            background: var(--bg-light);
+        }
+
+        .filter-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .tasks-container {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 16px var(--shadow);
+            min-height: 500px;
+        }
+
+        .tasks-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .tasks-header h2 {
+            font-size: 1.75rem;
+            font-weight: 700;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 0.5rem;
+            background: var(--bg-light);
+            padding: 0.25rem;
+            border-radius: 8px;
+        }
+
+        .view-btn {
+            padding: 0.5rem 1rem;
+            background: transparent;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .view-btn.active {
+            background: white;
+            box-shadow: 0 2px 4px var(--shadow);
+        }
+
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .task-item {
+            background: var(--bg-light);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s ease;
+            animation: taskSlideIn 0.4s ease-out;
+            position: relative;
+            overflow: hidden;
+        }
+
+        @keyframes taskSlideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .task-item:hover {
+            transform: translateX(4px);
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+
+        .task-item.urgent { border-left-color: var(--urgent); }
+        .task-item.high { border-left-color: var(--accent); }
+        .task-item.medium { border-left-color: var(--warning); }
+        .task-item.low { border-left-color: var(--success); }
+        .task-item.completed {
+            opacity: 0.6;
+            background: #F9FAFB;
+        }
+
+        .task-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 0.75rem;
+        }
+
+        .task-title-area {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .task-checkbox {
+            width: 22px;
+            height: 22px;
+            cursor: pointer;
+            margin-top: 2px;
+        }
+
+        .task-title {
+            font-weight: 600;
+            font-size: 1.05rem;
+            color: var(--text-dark);
+        }
+
+        .task-item.completed .task-title {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+
+        .task-badges {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .badge.priority {
+            color: white;
+        }
+
+        .badge.urgent { background: var(--urgent); }
+        .badge.high { background: var(--accent); }
+        .badge.medium { background: var(--warning); }
+        .badge.low { background: var(--success); }
+
+        .badge.category {
+            background: white;
+            border: 1px solid var(--border);
+            color: var(--text-dark);
+        }
+
+        .task-description {
+            margin: 0.75rem 0;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 1.5rem;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-top: 0.75rem;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+
+        .task-action-btn {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+
+        .task-action-btn:hover {
+            background: var(--bg-light);
+            border-color: var(--primary);
+        }
+
+        .task-action-btn.delete:hover {
+            background: var(--urgent);
+            border-color: var(--urgent);
+            color: white;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+
+        .empty-state-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state-text {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .sidebar {
+                position: static;
+            }
+
+            .stats-bar {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 1rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .stats-bar {
+                grid-template-columns: 1fr;
+            }
+
+            .priority-selector {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .task-badges {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Lock Pharmacy</h1>
+            <p class="subtitle">Professional Pharmacy Task Management System</p>
+        </header>
+
+        <div class="stats-bar">
+            <div class="stat-card urgent">
+                <div class="stat-label">Urgent Tasks</div>
+                <div class="stat-value" id="urgentCount">0</div>
+            </div>
+            <div class="stat-card warning">
+                <div class="stat-label">High Priority</div>
+                <div class="stat-value" id="highCount">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Active</div>
+                <div class="stat-value" id="activeCount">0</div>
+            </div>
+            <div class="stat-card success">
+                <div class="stat-label">Completed Today</div>
+                <div class="stat-value" id="completedCount">0</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <aside class="sidebar">
+                <div class="add-task-section">
+                    <h3 style="margin-bottom: 1rem;">Add New Task</h3>
+                    
+                    <div class="form-group">
+                        <label>Task Title</label>
+                        <input type="text" id="taskTitle" placeholder="e.g., Verify insulin inventory">
+                    </div>
+
+                    <div class="form-group">
+                        <label>Description</label>
+                        <textarea id="taskDescription" placeholder="Additional details..."></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Category</label>
+                        <select id="taskCategory">
+                            <option value="Dispensing">Dispensing</option>
+                            <option value="Inventory">Inventory Management</option>
+                            <option value="Verification">Prescription Verification</option>
+                            <option value="Counseling">Patient Counseling</option>
+                            <option value="Compliance">Regulatory Compliance</option>
+                            <option value="Ordering">Medication Ordering</option>
+                            <option value="Safety">Drug Safety Check</option>
+                            <option value="Administrative">Administrative</option>
+                            <option value="Clinical">Clinical Review</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label>Priority Level</label>
+                        <div class="priority-selector">
+                            <button class="priority-btn urgent" data-priority="urgent">STAT</button>
+                            <button class="priority-btn high" data-priority="high">High</button>
+                            <button class="priority-btn medium active" data-priority="medium">Med</button>
+                            <button class="priority-btn low" data-priority="low">Low</button>
+                        </div>
+                    </div>
+
+                    <button class="btn btn-primary" onclick="addTask()">Add Task</button>
+                </div>
+
+                <div class="filters">
+                    <h3 style="margin-bottom: 1rem;">Filters</h3>
+                    
+                    <div class="filter-group">
+                        <span class="filter-label">Priority</span>
+                        <div class="filter-options">
+                            <label class="filter-option">
+                                <input type="checkbox" class="filter-priority" value="urgent" checked>
+                                <span>STAT/Urgent</span>
+                            </label>
+                            <label class="filter-option">
+                                <input type="checkbox" class="filter-priority" value="high" checked>
+                                <span>High Priority</span>
+                            </label>
+                            <label class="filter-option">
+                                <input type="checkbox" class="filter-priority" value="medium" checked>
+                                <span>Medium Priority</span>
+                            </label>
+                            <label class="filter-option">
+                                <input type="checkbox" class="filter-priority" value="low" checked>
+                                <span>Low Priority</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="filter-group">
+                        <span class="filter-label">Status</span>
+                        <div class="filter-options">
+                            <label class="filter-option">
+                                <input type="checkbox" class="filter-status" value="active" checked>
+                                <span>Active Tasks</span>
+                            </label>
+                            <label class="filter-option">
+                                <input type="checkbox" class="filter-status" value="completed">
+                                <span>Completed Tasks</span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <main class="tasks-container">
+                <div class="tasks-header">
+                    <h2>Task Queue</h2>
+                    <div class="view-toggle">
+                        <button class="view-btn active" data-view="all">All</button>
+                        <button class="view-btn" data-view="today">Today</button>
+                    </div>
+                </div>
+
+                <div class="task-list" id="taskList">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <div class="empty-state-text">No tasks yet</div>
+                        <p>Add your first task to get started</p>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // Task Management System
+        let tasks = JSON.parse(localStorage.getItem('pharmacyTasks')) || [];
+        let currentPriority = 'medium';
+        let selectedFilters = {
+            priority: ['urgent', 'high', 'medium', 'low'],
+            status: ['active']
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            renderTasks();
+            updateStats();
+            setupEventListeners();
+            loadSampleData();
+        });
+
+        function setupEventListeners() {
+            // Priority selector
+            document.querySelectorAll('.priority-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.priority-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    currentPriority = this.dataset.priority;
+                });
+            });
+
+            // Filter checkboxes
+            document.querySelectorAll('.filter-priority').forEach(checkbox => {
+                checkbox.addEventListener('change', updateFilters);
+            });
+
+            document.querySelectorAll('.filter-status').forEach(checkbox => {
+                checkbox.addEventListener('change', updateFilters);
+            });
+
+            // View toggle
+            document.querySelectorAll('.view-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.view-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                });
+            });
+
+            // Enter key to add task
+            document.getElementById('taskTitle').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addTask();
+            });
+        }
+
+        function updateFilters() {
+            selectedFilters.priority = Array.from(document.querySelectorAll('.filter-priority:checked'))
+                .map(cb => cb.value);
+            selectedFilters.status = Array.from(document.querySelectorAll('.filter-status:checked'))
+                .map(cb => cb.value);
+            renderTasks();
+        }
+
+        function addTask() {
+            const title = document.getElementById('taskTitle').value.trim();
+            if (!title) {
+                alert('Please enter a task title');
+                return;
+            }
+
+            const task = {
+                id: Date.now(),
+                title: title,
+                description: document.getElementById('taskDescription').value.trim(),
+                category: document.getElementById('taskCategory').value,
+                priority: currentPriority,
+                completed: false,
+                createdAt: new Date().toISOString(),
+                completedAt: null
+            };
+
+            tasks.unshift(task);
+            saveTasks();
+            renderTasks();
+            updateStats();
+
+            // Clear form
+            document.getElementById('taskTitle').value = '';
+            document.getElementById('taskDescription').value = '';
+            document.getElementById('taskCategory').selectedIndex = 0;
+        }
+
+        function toggleTaskComplete(id) {
+            const task = tasks.find(t => t.id === id);
+            if (task) {
+                task.completed = !task.completed;
+                task.completedAt = task.completed ? new Date().toISOString() : null;
+                saveTasks();
+                renderTasks();
+                updateStats();
+            }
+        }
+
+        function deleteTask(id) {
+            if (confirm('Are you sure you want to delete this task?')) {
+                tasks = tasks.filter(t => t.id !== id);
+                saveTasks();
+                renderTasks();
+                updateStats();
+            }
+        }
+
+        function renderTasks() {
+            const taskList = document.getElementById('taskList');
+            
+            // Filter tasks
+            const filteredTasks = tasks.filter(task => {
+                const priorityMatch = selectedFilters.priority.includes(task.priority);
+                const statusMatch = selectedFilters.status.includes(task.completed ? 'completed' : 'active');
+                return priorityMatch && statusMatch;
+            });
+
+            if (filteredTasks.length === 0) {
+                taskList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📋</div>
+                        <div class="empty-state-text">No tasks match your filters</div>
+                        <p>Try adjusting your filter settings</p>
+                    </div>
+                `;
+                return;
+            }
+
+            taskList.innerHTML = filteredTasks.map(task => {
+                const createdDate = new Date(task.createdAt);
+                const timeStr = createdDate.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+                const dateStr = createdDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+                return `
+                    <div class="task-item ${task.priority} ${task.completed ? 'completed' : ''}">
+                        <div class="task-header">
+                            <div class="task-title-area">
+                                <input type="checkbox" 
+                                       class="task-checkbox" 
+                                       ${task.completed ? 'checked' : ''} 
+                                       onchange="toggleTaskComplete(${task.id})">
+                                <div class="task-title">${task.title}</div>
+                            </div>
+                            <div class="task-badges">
+                                <span class="badge priority ${task.priority}">
+                                    ${task.priority === 'urgent' ? 'STAT' : task.priority.toUpperCase()}
+                                </span>
+                                <span class="badge category">${task.category}</span>
+                            </div>
+                        </div>
+                        ${task.description ? `<div class="task-description">${task.description}</div>` : ''}
+                        <div class="task-meta">
+                            <span>📅 ${dateStr}</span>
+                            <span>🕐 ${timeStr}</span>
+                            ${task.completed ? `<span>✓ Completed</span>` : ''}
+                        </div>
+                        <div class="task-actions">
+                            <button class="task-action-btn delete" onclick="deleteTask(${task.id})">Delete</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateStats() {
+            const today = new Date().toDateString();
+            
+            const urgentTasks = tasks.filter(t => t.priority === 'urgent' && !t.completed).length;
+            const highTasks = tasks.filter(t => t.priority === 'high' && !t.completed).length;
+            const activeTasks = tasks.filter(t => !t.completed).length;
+            const completedToday = tasks.filter(t => {
+                return t.completed && t.completedAt && 
+                       new Date(t.completedAt).toDateString() === today;
+            }).length;
+
+            document.getElementById('urgentCount').textContent = urgentTasks;
+            document.getElementById('highCount').textContent = highTasks;
+            document.getElementById('activeCount').textContent = activeTasks;
+            document.getElementById('completedCount').textContent = completedToday;
+        }
+
+        function saveTasks() {
+            localStorage.setItem('pharmacyTasks', JSON.stringify(tasks));
+        }
+
+        function loadSampleData() {
+            if (tasks.length === 0) {
+                tasks = [
+                    {
+                        id: Date.now() + 1,
+                        title: 'Verify controlled substance inventory',
+                        description: 'Monthly reconciliation of Schedule II medications - DEA compliance check',
+                        category: 'Compliance',
+                        priority: 'urgent',
+                        completed: false,
+                        createdAt: new Date().toISOString(),
+                        completedAt: null
+                    },
+                    {
+                        id: Date.now() + 2,
+                        title: 'Review new prescription interactions',
+                        description: 'Check for drug-drug interactions in pending prescriptions',
+                        category: 'Safety',
+                        priority: 'high',
+                        completed: false,
+                        createdAt: new Date().toISOString(),
+                        completedAt: null
+                    },
+                    {
+                        id: Date.now() + 3,
+                        title: 'Patient counseling - Warfarin therapy',
+                        description: 'New patient education on anticoagulant management and INR monitoring',
+                        category: 'Counseling',
+                        priority: 'high',
+                        completed: false,
+                        createdAt: new Date().toISOString(),
+                        completedAt: null
+                    },
+                    {
+                        id: Date.now() + 4,
+                        title: 'Order refrigerated medications',
+                        description: 'Insulin and vaccine stock running low - place order before 2 PM',
+                        category: 'Ordering',
+                        priority: 'medium',
+                        completed: false,
+                        createdAt: new Date().toISOString(),
+                        completedAt: null
+                    }
+                ];
+                saveTasks();
+                renderTasks();
+                updateStats();
+            }
+        }
+    </script>
+</body>
+</html>
